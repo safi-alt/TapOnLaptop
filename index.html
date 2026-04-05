@@ -1,584 +1,831 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TapDetect ♥</title>
-  <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-      --pink: #ff6b9d;
-      --deep-pink: #c44569;
-      --blush: #fff0f3;
-      --rose: #ffb8cc;
-      --dark: #2d1f2f;
-    }
-
-    body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(135deg, #1a0a1e 0%, #2d1f2f 40%, #1a0a2e 100%);
-      color: #fff;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .bg-hearts {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      overflow: hidden;
-    }
-
-    .bg-heart {
-      position: absolute;
-      font-size: 1.5rem;
-      opacity: 0.06;
-      animation: floatUp linear infinite;
-    }
-
-    @keyframes floatUp {
-      0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
-      10% { opacity: 0.06; }
-      90% { opacity: 0.06; }
-      100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
-    }
-
-    .container {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2rem;
-      padding: 2rem;
-      max-width: 480px;
-      width: 100%;
-    }
-
-    .heart-main {
-      font-size: 5rem;
-      filter: drop-shadow(0 0 30px rgba(255, 107, 157, 0.5));
-      transition: transform 0.2s ease;
-      user-select: none;
-    }
-
-    .heart-main.beat {
-      animation: heartBeat 0.6s ease-in-out;
-    }
-
-    @keyframes heartBeat {
-      0% { transform: scale(1); }
-      15% { transform: scale(1.4); }
-      30% { transform: scale(1); }
-      45% { transform: scale(1.25); }
-      60% { transform: scale(1); }
-    }
-
-    h1 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      background: linear-gradient(135deg, var(--pink), var(--rose), #fff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      text-align: center;
-    }
-
-    .subtitle {
-      color: var(--rose);
-      opacity: 0.8;
-      font-size: 0.95rem;
-      text-align: center;
-      line-height: 1.5;
-    }
-
-    .btn {
-      background: linear-gradient(135deg, var(--pink), var(--deep-pink));
-      color: #fff;
-      border: none;
-      padding: 1rem 2.5rem;
-      font-size: 1.1rem;
-      font-weight: 600;
-      border-radius: 50px;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 25px rgba(255, 107, 157, 0.4);
-      letter-spacing: 0.5px;
-    }
-
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 35px rgba(255, 107, 157, 0.6);
-    }
-
-    .btn:active { transform: translateY(0); }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn.listening {
-      background: linear-gradient(135deg, #4ecdc4, #2d9e96);
-      box-shadow: 0 4px 25px rgba(78, 205, 196, 0.4);
-      animation: pulse 2s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 4px 25px rgba(78, 205, 196, 0.4); }
-      50% { box-shadow: 0 4px 40px rgba(78, 205, 196, 0.7); }
-    }
-
-    .level-container {
-      width: 100%;
-      max-width: 320px;
-      height: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      overflow: hidden;
-      opacity: 0;
-      transition: opacity 0.5s ease;
-    }
-
-    .level-container.visible { opacity: 1; }
-
-    .level-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--pink), #ff4757);
-      border-radius: 10px;
-      transition: width 0.05s linear, background 0.1s ease;
-    }
-
-    .level-bar.tap {
-      background: linear-gradient(90deg, #ff4757, #ff6348);
-    }
-
-    .status {
-      font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.5);
-      text-align: center;
-      min-height: 1.4em;
-      transition: all 0.3s ease;
-    }
-
-    .status.active { color: var(--rose); }
-
-    .tap-counter {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.4);
-      opacity: 0;
-      transition: opacity 0.5s ease;
-    }
-
-    .tap-counter.visible { opacity: 1; }
-
-    .tap-counter span {
-      color: var(--pink);
-      font-weight: 700;
-      font-size: 1.1rem;
-    }
-
-    .love-popup {
-      position: fixed;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--pink);
-      pointer-events: none;
-      z-index: 10;
-      animation: popUp 1.5s ease-out forwards;
-      text-shadow: 0 0 20px rgba(255, 107, 157, 0.6);
-      white-space: nowrap;
-    }
-
-    @keyframes popUp {
-      0% { transform: translateY(0) scale(0.5); opacity: 0; }
-      20% { transform: translateY(-20px) scale(1.1); opacity: 1; }
-      100% { transform: translateY(-120px) scale(0.8); opacity: 0; }
-    }
-
-    .floating-hearts {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    .burst-heart {
-      position: absolute;
-      font-size: 1.8rem;
-      animation: burstFloat 2s ease-out forwards;
-    }
-
-    @keyframes burstFloat {
-      0% { transform: translate(0, 0) scale(0) rotate(0deg); opacity: 1; }
-      50% { opacity: 1; }
-      100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); opacity: 0; }
-    }
-
-    .sensitivity-control {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
-      opacity: 0;
-      transition: opacity 0.5s ease;
-      width: 100%;
-      max-width: 280px;
-    }
-
-    .sensitivity-control.visible { opacity: 1; }
-
-    .sensitivity-control label {
-      font-size: 0.8rem;
-      color: rgba(255, 255, 255, 0.4);
-    }
-
-    .sensitivity-control input[type="range"] {
-      width: 100%;
-      -webkit-appearance: none;
-      appearance: none;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 4px;
-      outline: none;
-    }
-
-    .sensitivity-control input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--pink);
-      cursor: pointer;
-      box-shadow: 0 0 10px rgba(255, 107, 157, 0.5);
-    }
-
-    .instructions {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      padding: 1.2rem 1.5rem;
-      width: 100%;
-      max-width: 360px;
-    }
-
-    .instructions p {
-      font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.5);
-      line-height: 1.7;
-    }
-
-    .instructions p + p { margin-top: 0.3rem; }
-
-    .instructions strong { color: var(--rose); font-weight: 600; }
-
-    @media (max-width: 500px) {
-      .heart-main { font-size: 4rem; }
-      h1 { font-size: 1.4rem; }
-      .btn { padding: 0.9rem 2rem; font-size: 1rem; }
-    }
-  </style>
-</head>
-<body>
-  <div class="bg-hearts" id="bgHearts"></div>
-  <div class="floating-hearts" id="floatingHearts"></div>
-
-  <div class="container">
-    <div class="heart-main" id="heart">❤️</div>
-    <h1>Tap Your Laptop</h1>
-    <p class="subtitle">Tap anywhere on your laptop's body and listen...</p>
-
-    <button class="btn" id="startBtn" onclick="toggleListening()">
-      Start Listening
-    </button>
-
-    <div class="level-container" id="levelContainer">
-      <div class="level-bar" id="levelBar"></div>
-    </div>
-
-    <p class="status" id="status"></p>
-
-    <div class="sensitivity-control" id="sensitivityControl">
-      <label>Sensitivity: <span id="sensitivityLabel">Medium</span></label>
-      <input type="range" min="1" max="10" value="5" id="sensitivity" oninput="updateSensitivity(this.value)">
-    </div>
-
-    <div class="tap-counter" id="tapCounter">
-      ♥ Taps detected: <span id="tapCount">0</span>
-    </div>
-
-    <div class="instructions">
-      <p><strong>How it works:</strong></p>
-      <p>1. Click "Start Listening" and allow microphone access</p>
-      <p>2. Tap on your laptop's palm rest or trackpad area</p>
-      <p>3. Listen for the magic words ♥</p>
-    </div>
-  </div>
-
-  <script>
-    let audioContext = null;
-    let analyser = null;
-    let microphone = null;
-    let stream = null;
-    let isListening = false;
-    let tapCount = 0;
-    let lastTapTime = 0;
-    let animFrame = null;
-    let calibrating = false;
-    let calibrationSamples = [];
-    let ambientLevel = 0;
-    let recentLevels = [];
-    let sensitivity = 5;
-
-    const COOLDOWN_MS = 1200;
-    const CALIBRATION_DURATION = 1500;
-    const LOVE_MESSAGE = "I love you baby";
-
-    function getThreshold() {
-      const base = 0.06;
-      const scale = (11 - sensitivity) / 10;
-      return base * scale + 0.005;
-    }
-
-    function updateSensitivity(val) {
-      sensitivity = parseInt(val);
-      const labels = {
-        1: 'Very Low', 2: 'Low', 3: 'Low-Med', 4: 'Medium-Low',
-        5: 'Medium', 6: 'Medium-High', 7: 'High-Med', 8: 'High',
-        9: 'Very High', 10: 'Ultra'
-      };
-      document.getElementById('sensitivityLabel').textContent = labels[val] || 'Medium';
-    }
-
-    function speak(text) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 0.9;
-      utter.pitch = 1.1;
-      utter.volume = 1;
-
-      const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(v =>
-        v.name.includes('Samantha') || v.name.includes('Karen') ||
-        v.name.includes('Victoria') || (v.lang.startsWith('en') && v.name.includes('Female'))
-      ) || voices.find(v => v.lang.startsWith('en'));
-      if (preferred) utter.voice = preferred;
-
-      window.speechSynthesis.speak(utter);
-    }
-
-    function spawnHeartBurst(x, y) {
-      const container = document.getElementById('floatingHearts');
-      const hearts = ['❤️', '💕', '💖', '💗', '💓', '♥️', '💘'];
-      for (let i = 0; i < 8; i++) {
-        const el = document.createElement('div');
-        el.className = 'burst-heart';
-        el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
-        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.5;
-        const dist = 80 + Math.random() * 100;
-        el.style.left = x + 'px';
-        el.style.top = y + 'px';
-        el.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
-        el.style.setProperty('--dy', Math.sin(angle) * dist - 40 + 'px');
-        el.style.setProperty('--rot', (Math.random() * 360) + 'deg');
-        container.appendChild(el);
-        setTimeout(() => el.remove(), 2000);
-      }
-    }
-
-    function showLovePopup() {
-      const popup = document.createElement('div');
-      popup.className = 'love-popup';
-      popup.textContent = '❤️ ' + LOVE_MESSAGE + ' ❤️';
-      popup.style.left = (window.innerWidth / 2 - 120) + 'px';
-      popup.style.top = (window.innerHeight / 2) + 'px';
-      document.body.appendChild(popup);
-      setTimeout(() => popup.remove(), 1500);
-    }
-
-    function onTapDetected() {
-      const now = Date.now();
-      if (now - lastTapTime < COOLDOWN_MS) return;
-      lastTapTime = now;
-      tapCount++;
-
-      document.getElementById('tapCount').textContent = tapCount;
-      const heart = document.getElementById('heart');
-      heart.classList.remove('beat');
-      void heart.offsetWidth;
-      heart.classList.add('beat');
-
-      const levelBar = document.getElementById('levelBar');
-      levelBar.classList.add('tap');
-      setTimeout(() => levelBar.classList.remove('tap'), 300);
-
-      const rect = heart.getBoundingClientRect();
-      spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      showLovePopup();
-
-      document.getElementById('status').textContent = '♥ "' + LOVE_MESSAGE + '" ♥';
-      document.getElementById('status').classList.add('active');
-      setTimeout(() => {
-        document.getElementById('status').textContent = 'Listening for taps...';
-        document.getElementById('status').classList.remove('active');
-      }, 2000);
-
-      speak(LOVE_MESSAGE);
-    }
-
-    function processAudio() {
-      if (!isListening) return;
-
-      const dataArray = new Float32Array(analyser.fftSize);
-      analyser.getFloatTimeDomainData(dataArray);
-
-      let peak = 0;
-      let sumSquares = 0;
-      for (let i = 0; i < dataArray.length; i++) {
-        const abs = Math.abs(dataArray[i]);
-        if (abs > peak) peak = abs;
-        sumSquares += dataArray[i] * dataArray[i];
-      }
-      const rms = Math.sqrt(sumSquares / dataArray.length);
-
-      if (calibrating) {
-        calibrationSamples.push(rms);
-        return;
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TapDetect ♥</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
       }
 
-      recentLevels.push(rms);
-      if (recentLevels.length > 15) recentLevels.shift();
-      const avgRecent = recentLevels.reduce((a, b) => a + b, 0) / recentLevels.length;
-
-      const threshold = getThreshold();
-      const energySpike = rms / Math.max(avgRecent, 0.0001);
-
-      if (peak > threshold && energySpike > 4 && rms > ambientLevel * 3) {
-        onTapDetected();
+      :root {
+        --pink: #ff6b9d;
+        --deep-pink: #c44569;
+        --blush: #fff0f3;
+        --rose: #ffb8cc;
+        --dark: #2d1f2f;
       }
 
-      const displayLevel = Math.min(peak * 300, 100);
-      const levelBar = document.getElementById('levelBar');
-      levelBar.style.width = displayLevel + '%';
-
-      animFrame = requestAnimationFrame(processAudio);
-    }
-
-    async function toggleListening() {
-      if (isListening) {
-        stopListening();
-        return;
+      body {
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: linear-gradient(
+          135deg,
+          #1a0a1e 0%,
+          #2d1f2f 40%,
+          #1a0a2e 100%
+        );
+        color: #fff;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow-x: hidden;
+        overflow-y: auto;
+        position: relative;
       }
 
-      const btn = document.getElementById('startBtn');
-      btn.disabled = true;
-      btn.textContent = 'Starting...';
-      document.getElementById('status').textContent = 'Requesting microphone access...';
+      .bg-hearts {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
 
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
+      .bg-heart {
+        position: absolute;
+        font-size: 1.5rem;
+        opacity: 0.06;
+        animation: floatUp linear infinite;
+      }
 
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        analyser = audioContext.createAnalyser();
-        analyser.fftSize = 2048;
-        analyser.smoothingTimeConstant = 0.3;
-
-        microphone = audioContext.createMediaStreamSource(stream);
-        microphone.connect(analyser);
-
-        isListening = true;
-        calibrating = true;
-        calibrationSamples = [];
-        recentLevels = [];
-
-        document.getElementById('status').textContent = '⏳ Calibrating... stay quiet for a moment';
-        btn.textContent = 'Calibrating...';
-
-        animFrame = requestAnimationFrame(processAudio);
-
-        if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
-
-        setTimeout(() => {
-          calibrating = false;
-          ambientLevel = calibrationSamples.length > 0
-            ? calibrationSamples.reduce((a, b) => a + b, 0) / calibrationSamples.length
-            : 0.005;
-          ambientLevel = Math.max(ambientLevel, 0.002);
-
-          btn.disabled = false;
-          btn.textContent = 'Stop Listening';
-          btn.classList.add('listening');
-          document.getElementById('status').textContent = 'Listening for taps...';
-          document.getElementById('levelContainer').classList.add('visible');
-          document.getElementById('tapCounter').classList.add('visible');
-          document.getElementById('sensitivityControl').classList.add('visible');
-
-          processAudio();
-        }, CALIBRATION_DURATION);
-
-      } catch (err) {
-        btn.disabled = false;
-        btn.textContent = 'Start Listening';
-        if (err.name === 'NotAllowedError') {
-          document.getElementById('status').textContent = '⚠️ Microphone access denied. Please allow it and try again.';
-        } else {
-          document.getElementById('status').textContent = '⚠️ Could not access microphone: ' + err.message;
+      @keyframes floatUp {
+        0% {
+          transform: translateY(110vh) rotate(0deg);
+          opacity: 0;
+        }
+        10% {
+          opacity: 0.06;
+        }
+        90% {
+          opacity: 0.06;
+        }
+        100% {
+          transform: translateY(-10vh) rotate(360deg);
+          opacity: 0;
         }
       }
-    }
 
-    function stopListening() {
-      isListening = false;
-      if (animFrame) cancelAnimationFrame(animFrame);
-      if (microphone) microphone.disconnect();
-      if (audioContext) audioContext.close();
-      if (stream) stream.getTracks().forEach(t => t.stop());
-
-      const btn = document.getElementById('startBtn');
-      btn.textContent = 'Start Listening';
-      btn.classList.remove('listening');
-      document.getElementById('status').textContent = 'Stopped. Click to start again!';
-      document.getElementById('levelContainer').classList.remove('visible');
-      document.getElementById('sensitivityControl').classList.remove('visible');
-      document.getElementById('levelBar').style.width = '0%';
-    }
-
-    // Background floating hearts
-    (function initBgHearts() {
-      const container = document.getElementById('bgHearts');
-      const hearts = ['♥', '❤', '♡', '💕'];
-      for (let i = 0; i < 20; i++) {
-        const el = document.createElement('div');
-        el.className = 'bg-heart';
-        el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
-        el.style.left = Math.random() * 100 + '%';
-        el.style.fontSize = (0.8 + Math.random() * 1.5) + 'rem';
-        el.style.animationDuration = (12 + Math.random() * 20) + 's';
-        el.style.animationDelay = (Math.random() * 15) + 's';
-        container.appendChild(el);
+      .wrapper {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3rem;
+        padding: 2rem;
+        width: 100%;
+        max-width: 900px;
+        margin: auto;
       }
-    })();
 
-    // Pre-load voices
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
-  </script>
-</body>
+      .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+        max-width: 440px;
+        width: 100%;
+      }
+
+      .heart-main {
+        font-size: 5rem;
+        filter: drop-shadow(0 0 30px rgba(255, 107, 157, 0.5));
+        transition: transform 0.2s ease;
+        user-select: none;
+      }
+
+      .heart-main.beat {
+        animation: heartBeat 0.6s ease-in-out;
+      }
+
+      @keyframes heartBeat {
+        0% {
+          transform: scale(1);
+        }
+        15% {
+          transform: scale(1.4);
+        }
+        30% {
+          transform: scale(1);
+        }
+        45% {
+          transform: scale(1.25);
+        }
+        60% {
+          transform: scale(1);
+        }
+      }
+
+      h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--pink), var(--rose), #fff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-align: center;
+      }
+
+      .subtitle {
+        color: var(--rose);
+        opacity: 0.8;
+        font-size: 0.95rem;
+        text-align: center;
+        line-height: 1.5;
+      }
+
+      .btn {
+        background: linear-gradient(135deg, var(--pink), var(--deep-pink));
+        color: #fff;
+        border: none;
+        padding: 1rem 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 25px rgba(255, 107, 157, 0.4);
+        letter-spacing: 0.5px;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 35px rgba(255, 107, 157, 0.6);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .btn.listening {
+        background: linear-gradient(135deg, #4ecdc4, #2d9e96);
+        box-shadow: 0 4px 25px rgba(78, 205, 196, 0.4);
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 4px 25px rgba(78, 205, 196, 0.4);
+        }
+        50% {
+          box-shadow: 0 4px 40px rgba(78, 205, 196, 0.7);
+        }
+      }
+
+      .level-container {
+        width: 100%;
+        max-width: 320px;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+
+      .level-container.visible {
+        opacity: 1;
+      }
+
+      .level-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--pink), #ff4757);
+        border-radius: 10px;
+        transition:
+          width 0.05s linear,
+          background 0.1s ease;
+      }
+
+      .level-bar.tap {
+        background: linear-gradient(90deg, #ff4757, #ff6348);
+      }
+
+      .status {
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.5);
+        text-align: center;
+        min-height: 1.4em;
+        transition: all 0.3s ease;
+      }
+
+      .status.active {
+        color: var(--rose);
+      }
+
+      .tap-counter {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.4);
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+
+      .tap-counter.visible {
+        opacity: 1;
+      }
+
+      .tap-counter span {
+        color: var(--pink);
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      .love-popup {
+        position: fixed;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--pink);
+        pointer-events: none;
+        z-index: 10;
+        animation: popUp 1.5s ease-out forwards;
+        text-shadow: 0 0 20px rgba(255, 107, 157, 0.6);
+        white-space: nowrap;
+      }
+
+      @keyframes popUp {
+        0% {
+          transform: translateY(0) scale(0.5);
+          opacity: 0;
+        }
+        20% {
+          transform: translateY(-20px) scale(1.1);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(-120px) scale(0.8);
+          opacity: 0;
+        }
+      }
+
+      .floating-hearts {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .burst-heart {
+        position: absolute;
+        font-size: 1.8rem;
+        animation: burstFloat 2s ease-out forwards;
+      }
+
+      @keyframes burstFloat {
+        0% {
+          transform: translate(0, 0) scale(0) rotate(0deg);
+          opacity: 1;
+        }
+        50% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot));
+          opacity: 0;
+        }
+      }
+
+      .sensitivity-control {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+      }
+
+      .sensitivity-control label {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      .sensitivity-control input[type="range"] {
+        width: 100%;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 4px;
+        outline: none;
+      }
+
+      .sensitivity-control input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--pink);
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(255, 107, 157, 0.5);
+      }
+
+      .message-picker {
+        width: 100%;
+        max-width: 340px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .message-picker label {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.4);
+        text-align: center;
+      }
+
+      .message-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: center;
+      }
+
+      .msg-chip {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1.5px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.7);
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        font-size: 0.82rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        user-select: none;
+        font-family: inherit;
+      }
+
+      .msg-chip:hover {
+        border-color: var(--pink);
+        color: #fff;
+        background: rgba(255, 107, 157, 0.1);
+      }
+
+      .msg-chip.active {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 107, 157, 0.25),
+          rgba(196, 69, 105, 0.25)
+        );
+        border-color: var(--pink);
+        color: #fff;
+        box-shadow: 0 0 12px rgba(255, 107, 157, 0.2);
+      }
+
+      .msg-chip.shuffle {
+        font-style: italic;
+        border-style: dashed;
+      }
+
+      .msg-chip.shuffle.active {
+        border-style: solid;
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        max-width: 260px;
+        width: 100%;
+      }
+
+      .instructions {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 1.2rem 1.5rem;
+        width: 100%;
+      }
+
+      .instructions p {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.5);
+        line-height: 1.7;
+      }
+
+      .instructions p + p {
+        margin-top: 0.3rem;
+      }
+
+      .instructions strong {
+        color: var(--rose);
+        font-weight: 600;
+      }
+
+      @media (max-width: 700px) {
+        .wrapper {
+          flex-direction: column;
+          gap: 2rem;
+        }
+        .sidebar {
+          max-width: 400px;
+        }
+        .heart-main {
+          font-size: 4rem;
+        }
+        h1 {
+          font-size: 1.4rem;
+        }
+        .btn {
+          padding: 0.9rem 2rem;
+          font-size: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-hearts" id="bgHearts"></div>
+    <div class="floating-hearts" id="floatingHearts"></div>
+
+    <div class="wrapper">
+      <div class="container">
+        <div class="heart-main" id="heart">❤️</div>
+        <h1>Tap Your Laptop</h1>
+        <p class="subtitle">Tap anywhere on your laptop's body and listen...</p>
+
+        <button class="btn" id="startBtn" onclick="toggleListening()">
+          Start Listening
+        </button>
+
+        <div class="level-container" id="levelContainer">
+          <div class="level-bar" id="levelBar"></div>
+        </div>
+
+        <p class="status" id="status"></p>
+
+        <div class="tap-counter" id="tapCounter">
+          ♥ Taps detected: <span id="tapCount">0</span>
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <div class="message-picker" id="messagePicker">
+          <label>Pick a message ♥</label>
+          <div class="message-options" id="messageOptions"></div>
+        </div>
+
+        <div class="sensitivity-control" id="sensitivityControl">
+          <label>Sensitivity: <span id="sensitivityLabel">Medium</span></label>
+          <input
+            type="range"
+            min="1"
+            max="10"
+            value="5"
+            id="sensitivity"
+            oninput="updateSensitivity(this.value)"
+          />
+        </div>
+
+        <div class="instructions">
+          <p><strong>How it works:</strong></p>
+          <p>1. Click "Start Listening" and allow microphone access</p>
+          <p>2. Tap on your laptop's palm rest or anywhere on the laptop</p>
+          <p>3. Listen for the magic words ♥</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const MESSAGES = [
+        "I love you",
+        "I love you baby",
+        "I love you meri jaan",
+        "Meri Janu I love you",
+        "I love you my darling",
+        "I love you my wifey",
+        "I love you Maryam",
+      ];
+
+      let audioContext = null;
+      let analyser = null;
+      let microphone = null;
+      let stream = null;
+      let isListening = false;
+      let tapCount = 0;
+      let lastTapTime = 0;
+      let animFrame = null;
+      let calibrating = false;
+      let calibrationSamples = [];
+      let ambientLevel = 0;
+      let recentLevels = [];
+      let sensitivity = 5;
+      let selectedMessageIndex = -1; // -1 = shuffle/random
+
+      const COOLDOWN_MS = 1200;
+      const CALIBRATION_DURATION = 1500;
+
+      function getCurrentMessage() {
+        if (selectedMessageIndex === -1) {
+          return MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+        }
+        return MESSAGES[selectedMessageIndex];
+      }
+
+      function buildMessagePicker() {
+        const container = document.getElementById("messageOptions");
+
+        const shuffleChip = document.createElement("button");
+        shuffleChip.className = "msg-chip shuffle active";
+        shuffleChip.textContent = "🔀 Random";
+        shuffleChip.onclick = () => selectMessage(-1);
+        container.appendChild(shuffleChip);
+
+        MESSAGES.forEach((msg, i) => {
+          const chip = document.createElement("button");
+          chip.className = "msg-chip";
+          chip.textContent = msg;
+          chip.onclick = () => selectMessage(i);
+          container.appendChild(chip);
+        });
+      }
+
+      function selectMessage(index) {
+        selectedMessageIndex = index;
+        const chips = document.querySelectorAll(".msg-chip");
+        chips.forEach((chip, i) => {
+          chip.classList.toggle("active", i === index + 1);
+        });
+      }
+
+      function getThreshold() {
+        const base = 0.06;
+        const scale = (11 - sensitivity) / 10;
+        return base * scale + 0.005;
+      }
+
+      function updateSensitivity(val) {
+        sensitivity = parseInt(val);
+        const labels = {
+          1: "Very Low",
+          2: "Low",
+          3: "Low-Med",
+          4: "Medium-Low",
+          5: "Medium",
+          6: "Medium-High",
+          7: "High-Med",
+          8: "High",
+          9: "Very High",
+          10: "Ultra",
+        };
+        document.getElementById("sensitivityLabel").textContent =
+          labels[val] || "Medium";
+      }
+
+      function speak(text) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.95;
+        utter.pitch = 0.9;
+        utter.volume = 1;
+
+        const voices = window.speechSynthesis.getVoices();
+        const maleVoice =
+          voices.find((v) => v.name.includes("Daniel")) ||
+          voices.find((v) => v.name.includes("Alex")) ||
+          voices.find((v) => v.name.includes("Tom")) ||
+          voices.find((v) => v.name.includes("Aaron")) ||
+          voices.find((v) => v.name.includes("Fred")) ||
+          voices.find((v) => v.name.includes("Google UK English Male")) ||
+          voices.find((v) => v.lang.startsWith("en") && /male/i.test(v.name)) ||
+          voices.find((v) => v.lang.startsWith("en"));
+        if (maleVoice) utter.voice = maleVoice;
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      function spawnHeartBurst(x, y) {
+        const container = document.getElementById("floatingHearts");
+        const hearts = ["❤️", "💕", "💖", "💗", "💓", "♥️", "💘"];
+        for (let i = 0; i < 8; i++) {
+          const el = document.createElement("div");
+          el.className = "burst-heart";
+          el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+          const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.5;
+          const dist = 80 + Math.random() * 100;
+          el.style.left = x + "px";
+          el.style.top = y + "px";
+          el.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+          el.style.setProperty("--dy", Math.sin(angle) * dist - 40 + "px");
+          el.style.setProperty("--rot", Math.random() * 360 + "deg");
+          container.appendChild(el);
+          setTimeout(() => el.remove(), 2000);
+        }
+      }
+
+      function showLovePopup(message) {
+        const popup = document.createElement("div");
+        popup.className = "love-popup";
+        popup.textContent = "❤️ " + message + " ❤️";
+        popup.style.left = Math.max(10, window.innerWidth / 2 - 140) + "px";
+        popup.style.top = window.innerHeight / 2 + "px";
+        document.body.appendChild(popup);
+        setTimeout(() => popup.remove(), 1500);
+      }
+
+      function onTapDetected() {
+        const now = Date.now();
+        if (now - lastTapTime < COOLDOWN_MS) return;
+        lastTapTime = now;
+        tapCount++;
+
+        const message = getCurrentMessage();
+
+        document.getElementById("tapCount").textContent = tapCount;
+        const heart = document.getElementById("heart");
+        heart.classList.remove("beat");
+        void heart.offsetWidth;
+        heart.classList.add("beat");
+
+        const levelBar = document.getElementById("levelBar");
+        levelBar.classList.add("tap");
+        setTimeout(() => levelBar.classList.remove("tap"), 300);
+
+        const rect = heart.getBoundingClientRect();
+        spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        showLovePopup(message);
+
+        document.getElementById("status").textContent = '♥ "' + message + '" ♥';
+        document.getElementById("status").classList.add("active");
+        setTimeout(() => {
+          document.getElementById("status").textContent =
+            "Listening for taps...";
+          document.getElementById("status").classList.remove("active");
+        }, 2000);
+
+        speak(message);
+      }
+
+      function processAudio() {
+        if (!isListening) return;
+
+        const dataArray = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(dataArray);
+
+        let peak = 0;
+        let sumSquares = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          const abs = Math.abs(dataArray[i]);
+          if (abs > peak) peak = abs;
+          sumSquares += dataArray[i] * dataArray[i];
+        }
+        const rms = Math.sqrt(sumSquares / dataArray.length);
+
+        if (calibrating) {
+          calibrationSamples.push(rms);
+          return;
+        }
+
+        recentLevels.push(rms);
+        if (recentLevels.length > 15) recentLevels.shift();
+        const avgRecent =
+          recentLevels.reduce((a, b) => a + b, 0) / recentLevels.length;
+
+        const threshold = getThreshold();
+        const energySpike = rms / Math.max(avgRecent, 0.0001);
+
+        if (peak > threshold && energySpike > 4 && rms > ambientLevel * 3) {
+          onTapDetected();
+        }
+
+        const displayLevel = Math.min(peak * 300, 100);
+        const levelBar = document.getElementById("levelBar");
+        levelBar.style.width = displayLevel + "%";
+
+        animFrame = requestAnimationFrame(processAudio);
+      }
+
+      async function toggleListening() {
+        if (isListening) {
+          stopListening();
+          return;
+        }
+
+        const btn = document.getElementById("startBtn");
+        btn.disabled = true;
+        btn.textContent = "Starting...";
+        document.getElementById("status").textContent =
+          "Requesting microphone access...";
+
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+            },
+          });
+
+          audioContext = new (
+            window.AudioContext || window.webkitAudioContext
+          )();
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0.3;
+
+          microphone = audioContext.createMediaStreamSource(stream);
+          microphone.connect(analyser);
+
+          isListening = true;
+          calibrating = true;
+          calibrationSamples = [];
+          recentLevels = [];
+
+          document.getElementById("status").textContent =
+            "⏳ Calibrating... stay quiet for a moment";
+          btn.textContent = "Calibrating...";
+
+          animFrame = requestAnimationFrame(processAudio);
+
+          if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+
+          setTimeout(() => {
+            calibrating = false;
+            ambientLevel =
+              calibrationSamples.length > 0
+                ? calibrationSamples.reduce((a, b) => a + b, 0) /
+                  calibrationSamples.length
+                : 0.005;
+            ambientLevel = Math.max(ambientLevel, 0.002);
+
+            btn.disabled = false;
+            btn.textContent = "Stop Listening";
+            btn.classList.add("listening");
+            document.getElementById("status").textContent =
+              "Listening for taps...";
+            document.getElementById("levelContainer").classList.add("visible");
+            document.getElementById("tapCounter").classList.add("visible");
+            processAudio();
+          }, CALIBRATION_DURATION);
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Start Listening";
+          if (err.name === "NotAllowedError") {
+            document.getElementById("status").textContent =
+              "⚠️ Microphone access denied. Please allow it and try again.";
+          } else {
+            document.getElementById("status").textContent =
+              "⚠️ Could not access microphone: " + err.message;
+          }
+        }
+      }
+
+      function stopListening() {
+        isListening = false;
+        if (animFrame) cancelAnimationFrame(animFrame);
+        if (microphone) microphone.disconnect();
+        if (audioContext) audioContext.close();
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+
+        const btn = document.getElementById("startBtn");
+        btn.textContent = "Start Listening";
+        btn.classList.remove("listening");
+        document.getElementById("status").textContent =
+          "Stopped. Click to start again!";
+        document.getElementById("levelContainer").classList.remove("visible");
+        document.getElementById("levelBar").style.width = "0%";
+      }
+
+      // Background floating hearts
+      (function initBgHearts() {
+        const container = document.getElementById("bgHearts");
+        const hearts = ["♥", "❤", "♡", "💕"];
+        for (let i = 0; i < 20; i++) {
+          const el = document.createElement("div");
+          el.className = "bg-heart";
+          el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+          el.style.left = Math.random() * 100 + "%";
+          el.style.fontSize = 0.8 + Math.random() * 1.5 + "rem";
+          el.style.animationDuration = 12 + Math.random() * 20 + "s";
+          el.style.animationDelay = Math.random() * 15 + "s";
+          container.appendChild(el);
+        }
+      })();
+
+      buildMessagePicker();
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () =>
+          window.speechSynthesis.getVoices();
+      }
+    </script>
+  </body>
 </html>
